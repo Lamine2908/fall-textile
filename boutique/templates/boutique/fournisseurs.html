@@ -1,0 +1,17 @@
+{% extends "boutique/base.html" %}
+{% block title %}Fournisseurs — Fall Textile{% endblock %}
+{% block tb_title %}Fournisseurs{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:fournisseur_ajouter' %}" class="btn btn-primary">+ Nouveau fournisseur</a>{% endblock %}
+{% block content %}
+<div class="card"><table class="tbl">
+  <thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Adresse</th><th>Depuis</th></tr></thead>
+  <tbody>
+    {% for f in fournisseurs %}
+    <tr><td class="fw5">{{ f.nom }}</td><td class="muted">{{ f.telephone|default:"—" }}</td><td class="muted">{{ f.email|default:"—" }}</td>
+    <td class="sm muted">{{ f.adresse|truncatechars:40|default:"—" }}</td><td class="sm muted">{{ f.created_at|date:"d/m/Y" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">Aucun fournisseur. <a href="{% url 'boutique:fournisseur_ajouter' %}" style="color:var(--p)">Ajouter</a></td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

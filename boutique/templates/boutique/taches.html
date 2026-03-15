@@ -1,0 +1,37 @@
+{% extends "boutique/base.html" %}
+{% block title %}Tâches — Fall Textile{% endblock %}
+{% block tb_title %}Tâches{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:tache_nouvelle' %}" class="btn btn-primary">+ Nouvelle tâche</a>{% endblock %}
+{% block content %}
+<div class="card">
+  <table class="tbl">
+    <thead><tr><th>Tâche</th><th>Assigné à</th><th>Priorité</th><th>Statut</th><th>Échéance</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for t in taches %}
+      <tr>
+        <td><div class="fw5">{{ t.titre }}</div>{% if t.description %}<div class="sm muted">{{ t.description|truncatechars:60 }}</div>{% endif %}</td>
+        <td class="muted">{{ t.assigne_a.get_full_name|default:t.assigne_a.username }}</td>
+        <td><span class="badge {% if t.priorite == 'urgente' %}badge-err{% elif t.priorite == 'haute' %}badge-warn{% elif t.priorite == 'normale' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_priorite_display }}</span></td>
+        <td>
+          <form method="post" action="{% url 'boutique:tache_statut' t.pk %}">{% csrf_token %}
+            <select name="statut" onchange="this.form.submit()" style="padding:3px 6px;border:1px solid var(--border2);border-radius:6px;font-size:11px;background:var(--surface);cursor:pointer">
+              {% for v,l in t.STATUT_CHOICES %}<option value="{{ v }}" {% if t.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+          </form>
+        </td>
+        <td class="sm {% if t.en_retard %}text-coral{% else %}muted{% endif %}">{{ t.echeance|date:"d/m/Y"|default:"—" }}</td>
+        <td>
+          {% if role in 'admin,dg' or t.cree_par == request.user %}
+          <form method="post" action="{% url 'boutique:tache_supprimer' t.pk %}" onsubmit="return confirm('Supprimer ?')">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">Aucune tâche. <a href="{% url 'boutique:tache_nouvelle' %}" style="color:var(--p)">Créer</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "boutique/base.html" %}
+{% block title %}Stocks — Fall Textile{% endblock %}
+{% block tb_title %}Gestion des Stocks{% endblock %}
+{% block tb_sub %}{{ produits|length }} produit{% if produits|length != 1 %}s{% endif %}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:export_stocks' %}" class="btn">↓ Excel</a>
+<a href="{% url 'boutique:produit_ajouter' %}" class="btn btn-primary">+ Nouveau tissu</a>
+{% endblock %}
+{% block content %}
+<div class="grid3 mb16">
+  <div class="kpi p"><div class="kpi-lbl">Valeur stock (achat)</div><div class="kpi-val">{{ total_valeur_achat|floatformat:0 }}</div><div class="kpi-sub">{{ params.devise }}</div></div>
+  <div class="kpi teal"><div class="kpi-lbl">Valeur stock (vente)</div><div class="kpi-val">{{ total_valeur_vente|floatformat:0 }}</div><div class="kpi-sub">{{ params.devise }}</div></div>
+  <div class="kpi coral"><div class="kpi-lbl">Bénéfice potentiel</div><div class="kpi-val">{{ total_benefice_pot|floatformat:0 }}</div><div class="kpi-sub">{{ params.devise }}</div></div>
+</div>
+<div class="card mb16">
+  <form method="get" class="flex ic g8" style="flex-wrap:wrap">
+    <input name="q" value="{{ q }}" placeholder="Rechercher…" style="padding:7px 11px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit;min-width:200px;flex:1">
+    <select name="genre" style="padding:7px 11px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit">
+      <option value="">Tous genres</option>
+      <option value="H" {% if genre == 'H' %}selected{% endif %}>Homme</option>
+      <option value="F" {% if genre == 'F' %}selected{% endif %}>Femme</option>
+      <option value="HF" {% if genre == 'HF' %}selected{% endif %}>H &amp; F</option>
+    </select>
+    <select name="alerte" style="padding:7px 11px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit">
+      <option value="">Tous</option>
+      <option value="1" {% if alerte == '1' %}selected{% endif %}>⚠ Alertes</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="{% url 'boutique:produits' %}" class="btn">Reset</a>
+  </form>
+</div>
+<div class="card">
+  <table class="tbl">
+    <thead>
+      <tr><th>Réf.</th><th>Tissu</th><th>Genre</th><th>Matière</th><th>Px achat</th><th>Px vente</th><th>Bén./m</th><th>Marge</th><th>Stock</th><th>Statut</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for p in produits %}
+      <tr onclick="location.href='{% url 'boutique:produit_detail' p.pk %}'" style="cursor:pointer">
+        <td class="sm muted">{{ p.reference }}</td>
+        <td class="fw5">{{ p.nom }}</td>
+        <td><span class="badge badge-neutral">{{ p.get_genre_display }}</span></td>
+        <td class="muted">{{ p.get_matiere_display }}</td>
+        <td class="muted">{{ p.prix_achat|floatformat:0 }}</td>
+        <td class="fw5 text-p">{{ p.prix_vente|floatformat:0 }}</td>
+        <td class="fw5 {% if p.benefice_metre >= 0 %}text-teal{% else %}text-coral{% endif %}">{{ p.benefice_metre|floatformat:0 }}</td>
+        <td class="sm muted">{{ p.marge_pct }}%</td>
+        <td>
+          <div class="flex ic g8">
+            <div style="width:{% widthratio p.stock_metres 100 50 %}px;max-width:50px;min-width:4px;height:4px;border-radius:2px;background:{% if p.stock_critique %}var(--coral){% else %}var(--p){% endif %}"></div>
+            <span {% if p.stock_critique %}style="color:var(--coral)"{% endif %}>{{ p.stock_metres|floatformat:2 }}m</span>
+          </div>
+        </td>
+        <td>{% if p.stock_critique %}<span class="badge badge-err">⚠ Faible</span>{% else %}<span class="badge badge-ok">OK</span>{% endif %}</td>
+        <td onclick="event.stopPropagation()">
+          <div class="flex g8">
+            <a href="{% url 'boutique:produit_modifier' p.pk %}" class="btn btn-sm">Modifier</a>
+            {% if request.user.is_superuser %}
+            <form method="post" action="{% url 'boutique:produit_supprimer' p.pk %}" onsubmit="return confirm('Archiver ?')">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-danger">Archiver</button></form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="11" style="text-align:center;padding:40px;color:var(--muted)">Aucun produit. <a href="{% url 'boutique:produit_ajouter' %}" style="color:var(--p)">Ajouter</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

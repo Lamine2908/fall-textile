@@ -1,0 +1,70 @@
+{% extends "boutique/base.html" %}
+{% block title %}{{ produit.nom }} — Fall Textile{% endblock %}
+{% block tb_title %}{{ produit.nom }}{% endblock %}
+{% block tb_sub %}{{ produit.reference }} — {{ produit.get_matiere_display }}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:produits' %}" class="btn">← Stocks</a>
+<a href="{% url 'boutique:produit_modifier' produit.pk %}" class="btn btn-primary">Modifier</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:0 auto">
+  <div class="grid4 mb16">
+    <div class="kpi p"><div class="kpi-lbl">Stock</div><div class="kpi-val">{{ produit.stock_metres|floatformat:2 }}m</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">Prix achat/m</div><div class="kpi-val">{{ produit.prix_achat|floatformat:0 }}</div><div class="kpi-sub">{{ params.devise }}</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Prix vente/m</div><div class="kpi-val">{{ produit.prix_vente|floatformat:0 }}</div><div class="kpi-sub">{{ params.devise }}</div></div>
+    <div class="kpi {% if produit.stock_critique %}coral{% endif %}">
+      <div class="kpi-lbl">Bénéfice/m</div>
+      <div class="kpi-val" style="{% if produit.benefice_metre >= 0 %}color:var(--teal){% else %}color:var(--coral){% endif %}">{{ produit.benefice_metre|floatformat:0 }}</div>
+      <div class="kpi-sub">{{ produit.marge_pct }}% marge</div>
+    </div>
+  </div>
+  <div class="grid2 mb16">
+    <div class="card">
+      <div class="card-title">Informations</div>
+      <table class="tbl">
+        <tbody>
+          <tr><td class="muted">Genre</td><td>{{ produit.get_genre_display }}</td></tr>
+          <tr><td class="muted">Matière</td><td>{{ produit.get_matiere_display }}</td></tr>
+          <tr><td class="muted">Couleur</td><td>{{ produit.couleur|default:"—" }}</td></tr>
+          <tr><td class="muted">Laize</td><td>{{ produit.laize }} m</td></tr>
+          <tr><td class="muted">Fournisseur</td><td>{{ produit.fournisseur.nom|default:"—" }}</td></tr>
+          <tr><td class="muted">Seuil alerte</td><td>{{ produit.stock_alerte }} m</td></tr>
+          <tr><td class="muted">Valeur stock (achat)</td><td class="fw5">{{ produit.valeur_stock_achat|floatformat:0 }} {{ params.devise }}</td></tr>
+          <tr><td class="muted">Valeur stock (vente)</td><td class="fw5">{{ produit.valeur_stock_vente|floatformat:0 }} {{ params.devise }}</td></tr>
+          <tr><td class="muted">Bénéfice potentiel</td><td class="fw5 text-teal">{{ produit.benefice_stock_potentiel|floatformat:0 }} {{ params.devise }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Actions rapides</div>
+      <div class="flex ic g8" style="flex-wrap:wrap">
+        <a href="{% url 'boutique:vente_nouvelle' %}" class="btn btn-primary">+ Vente avec ce tissu</a>
+        <a href="{% url 'boutique:pret_nouveau' %}" class="btn">+ Prêt</a>
+        <a href="{% url 'boutique:achat_nouveau' %}" class="btn">+ Achat</a>
+        <a href="{% url 'boutique:produit_modifier' produit.pk %}" class="btn">Modifier prix</a>
+      </div>
+      {% if produit.description %}<p class="muted sm mt16">{{ produit.description }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Historique des mouvements</div>
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Type</th><th>Qté (m)</th><th>Avant</th><th>Après</th><th>Réf.</th></tr></thead>
+      <tbody>
+        {% for m in mouvements %}
+        <tr>
+          <td class="sm muted">{{ m.created_at|date:"d/m/Y H:i" }}</td>
+          <td><span class="badge {% if 'entree' in m.type_mouvement or 'retour' in m.type_mouvement %}badge-ok{% else %}badge-neutral{% endif %}">{{ m.get_type_mouvement_display }}</span></td>
+          <td class="fw5 {% if m.quantite > 0 %}text-teal{% else %}text-coral{% endif %}">{{ m.quantite|floatformat:2 }}m</td>
+          <td class="muted">{{ m.stock_avant|floatformat:2 }}m</td>
+          <td class="fw5">{{ m.stock_apres|floatformat:2 }}m</td>
+          <td class="sm muted">{{ m.reference_doc|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)">Aucun mouvement enregistré</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "boutique/base.html" %}
+{% block title %}Achats — Fall Textile{% endblock %}
+{% block tb_title %}Achats Fournisseurs{% endblock %}
+{% block tb_sub %}Total : {{ total|floatformat:0 }} {{ params.devise }}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:export_achats' %}" class="btn">↓ Excel</a>
+<a href="{% url 'boutique:achat_nouveau' %}" class="btn btn-primary">+ Nouvel achat</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <table class="tbl">
+    <thead><tr><th>N°</th><th>Date</th><th>Fournisseur</th><th>Articles</th><th>Montant</th><th>Notes</th><th></th></tr></thead>
+    <tbody>
+      {% for a in achats %}
+      <tr onclick="location.href='{% url 'boutique:achat_detail' a.pk %}'" style="cursor:pointer">
+        <td class="fw5 text-p">{{ a.numero }}</td>
+        <td class="sm muted">{{ a.date|date:"d/m/Y" }}</td>
+        <td>{{ a.fournisseur.nom|default:"—" }}</td>
+        <td class="muted">{{ a.lignes.count }}</td>
+        <td class="fw5">{{ a.montant_total|floatformat:0 }} {{ params.devise }}</td>
+        <td class="sm muted">{{ a.notes|truncatechars:40|default:"—" }}</td>
+        <td onclick="event.stopPropagation()"><a href="{% url 'boutique:achat_detail' a.pk %}" class="btn btn-sm">Voir</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">Aucun achat. <a href="{% url 'boutique:achat_nouveau' %}" style="color:var(--p)">Premier achat</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

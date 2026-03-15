@@ -1,0 +1,83 @@
+{% extends "boutique/base.html" %}
+{% block title %}Prêts — Fall Textile{% endblock %}
+{% block tb_title %}Registre des Prêts{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:pret_nouveau' %}" class="btn btn-primary">+ Nouveau prêt</a>{% endblock %}
+{% block content %}
+{% if nb_retard > 0 %}<div class="alert alert-warn mb16">⚠ <strong>{{ nb_retard }} prêt{% if nb_retard > 1 %}s{% endif %} en retard</strong> — Relancez les clients concernés.</div>{% endif %}
+<div class="flex g8 mb16">
+  <a href="?statut=en_cours" class="btn {% if statut == 'en_cours' %}btn-primary{% endif %}">En cours</a>
+  <a href="?statut=retourne" class="btn {% if statut == 'retourne' %}btn-primary{% endif %}">Retournés</a>
+  <a href="?statut=converti" class="btn {% if statut == 'converti' %}btn-primary{% endif %}">Convertis</a>
+  <a href="?statut=" class="btn {% if not statut %}btn-primary{% endif %}">Tous</a>
+</div>
+<div class="card">
+  <table class="tbl">
+    <thead><tr><th>N°</th><th>Client</th><th>Tissu</th><th>Mètres</th><th>Sortie</th><th>Retour prévu</th><th>Statut</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for p in prets %}
+      <tr>
+        <td class="fw5 text-p">{{ p.numero }}</td>
+        <td class="fw5">{{ p.nom_client_affiche }}</td>
+        <td>{{ p.produit.nom }}</td>
+        <td>{{ p.metres|floatformat:2 }}m</td>
+        <td class="sm muted">{{ p.date_sortie|date:"d/m/Y" }}</td>
+        <td class="sm {% if p.en_retard %}text-coral{% else %}muted{% endif %}">
+          {{ p.date_retour_prevue|date:"d/m/Y" }}
+          {% if p.en_retard %}<span class="badge badge-err">+{{ p.jours_retard }}j</span>{% endif %}
+        </td>
+        <td>
+          {% if p.statut == 'en_cours' and p.en_retard %}<span class="badge badge-err">En retard</span>
+          {% elif p.statut == 'en_cours' %}<span class="badge badge-ok">En cours</span>
+          {% elif p.statut == 'retourne' %}<span class="badge badge-neutral">Retourné {{ p.date_retour_effective|date:"d/m" }}</span>
+          {% elif p.statut == 'converti' %}<span class="badge badge-info">Converti</span>
+          {% else %}<span class="badge badge-warn">{{ p.get_statut_display }}</span>{% endif %}
+        </td>
+        <td>
+          {% if p.statut == 'en_cours' %}
+          <div class="flex g8">
+            <form method="post" action="{% url 'boutique:pret_retour' p.pk %}">{% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Confirmer le retour ?')">✓ Retour</button>
+            </form>
+            <button class="btn btn-sm" onclick="openConv({{ p.pk }},'{{ p.numero|escapejs }}','{{ p.produit.nom|escapejs }}',{{ p.metres }})">→ Vente</button>
+          </div>
+          {% elif p.statut == 'converti' and p.vente_liee %}
+          <a href="{% url 'boutique:vente_detail' p.vente_liee.pk %}" class="btn btn-sm">Voir vente</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">Aucun prêt dans cette catégorie.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="modal-back" id="modal-conv">
+  <div class="modal">
+    <div class="modal-title">Convertir en vente</div>
+    <p class="muted sm mb16" id="m-desc"></p>
+    <form method="post" id="f-conv" action="">{% csrf_token %}
+      <div class="form-row"><label>Mode de paiement</label>
+        <select name="mode_paiement">
+          <option value="especes">Espèces</option><option value="mobile">Mobile Money</option>
+          <option value="virement">Virement</option><option value="cheque">Chèque</option>
+        </select>
+      </div>
+      <p class="muted sm mt8">Le prix sera calculé au tarif actuel du tissu.</p>
+      <div class="flex g8 mt16">
+        <button type="submit" class="btn btn-primary">✓ Convertir en vente</button>
+        <button type="button" class="btn" onclick="document.getElementById('modal-conv').classList.remove('open')">Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function openConv(pk,num,tissu,m){
+  document.getElementById('m-desc').textContent=`Prêt ${num} — ${tissu} (${m}m) sera converti en vente.`;
+  document.getElementById('f-conv').action=`/prets/${pk}/convertir/`;
+  document.getElementById('modal-conv').classList.add('open');
+}
+document.getElementById('modal-conv').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+</script>
+{% endblock %}

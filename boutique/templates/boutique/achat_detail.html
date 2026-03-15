@@ -1,0 +1,31 @@
+{% extends "boutique/base.html" %}
+{% block title %}{{ achat.numero }} — Fall Textile{% endblock %}
+{% block tb_title %}{{ achat.numero }}{% endblock %}
+{% block tb_sub %}{{ achat.date|date:"d/m/Y" }} — {{ achat.fournisseur.nom|default:"Sans fournisseur" }}{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:achats' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:680px;margin:0 auto">
+  <div class="grid2 mb16">
+    <div class="card"><div class="kpi-lbl">Fournisseur</div><div class="fw5" style="font-size:15px;margin-top:4px">{{ achat.fournisseur.nom|default:"—" }}</div></div>
+    <div class="card"><div class="kpi-lbl">Montant total</div><div class="kpi-val text-p">{{ achat.montant_total|floatformat:0 }} {{ params.devise }}</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Articles reçus</div>
+    <table class="tbl">
+      <thead><tr><th>Tissu</th><th>Mètres</th><th>Prix achat/m</th><th>Montant</th><th>Bén. potentiel</th></tr></thead>
+      <tbody>
+        {% for l in achat.lignes.all %}
+        <tr>
+          <td class="fw5">{{ l.produit.nom }}</td>
+          <td>{{ l.metres|floatformat:2 }}m</td>
+          <td class="muted">{{ l.prix_metre_achat|floatformat:0 }} {{ params.devise }}</td>
+          <td class="fw5">{{ l.montant_total|floatformat:0 }} {{ params.devise }}</td>
+          <td class="fw5 text-teal">{{ l.benefice_potentiel|floatformat:0 }} {{ params.devise }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if achat.notes %}<div class="mt12 sm muted" style="padding-top:10px;border-top:1px solid var(--border)"><strong>Notes :</strong> {{ achat.notes }}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "boutique/base.html" %}
+{% block title %}{{ msg.sujet }} — Fall Textile{% endblock %}
+{% block tb_title %}{{ msg.sujet|truncatechars:40 }}{% endblock %}
+{% block tb_sub %}{{ msg.created_at|date:"d/m/Y à H:i" }}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:messages' %}" class="btn">← Retour</a>
+<a href="{% url 'boutique:message_repondre' msg.pk %}" class="btn btn-primary">↩ Répondre</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:700px;margin:0 auto">
+  <div class="card mb16">
+    <table class="tbl mb16"><tbody>
+      <tr><td class="muted" style="width:100px">De</td><td class="fw5">{{ msg.expediteur.get_full_name|default:msg.expediteur.username }}</td></tr>
+      <tr><td class="muted">À</td><td>
+        {% for d in msg.destinataires.all %}{{ d.get_full_name|default:d.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        {% if msg.email_externe %}<span class="badge badge-info">{{ msg.email_externe }}</span>{% endif %}
+      </td></tr>
+      <tr><td class="muted">Type</td><td><span class="badge {% if msg.type_message == 'email' %}badge-info{% else %}badge-neutral{% endif %}">{{ msg.get_type_message_display }}</span></td></tr>
+      <tr><td class="muted">Date</td><td>{{ msg.created_at|date:"d/m/Y à H:i" }}</td></tr>
+    </tbody></table>
+    <div style="background:var(--surface);border-radius:8px;padding:16px;white-space:pre-wrap;font-size:13px;line-height:1.7">{{ msg.corps }}</div>
+  </div>
+  {% if reponses %}
+  <div class="card">
+    <div class="card-title">Fil de réponses ({{ reponses.count }})</div>
+    {% for r in reponses %}
+    <div style="background:var(--surface);border-radius:8px;padding:14px;margin-bottom:10px">
+      <div class="flex jb ic mb8">
+        <span class="fw5 sm">{{ r.expediteur.get_full_name|default:r.expediteur.username }}</span>
+        <span class="sm muted">{{ r.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+      <div style="white-space:pre-wrap;font-size:13px">{{ r.corps }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

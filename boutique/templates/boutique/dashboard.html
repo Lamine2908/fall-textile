@@ -1,0 +1,158 @@
+{% extends "boutique/base.html" %}
+{% block title %}Dashboard — Fall Textile{% endblock %}
+{% block tb_title %}Tableau de bord{% endblock %}
+{% block tb_sub %}Vue d'ensemble{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:vente_nouvelle' %}" class="btn btn-primary">+ Nouvelle vente</a>
+{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi p">
+    <div class="kpi-lbl">CA du mois</div>
+    <div class="kpi-val">{{ ca_mois|floatformat:0 }}</div>
+    <div class="kpi-sub">{{ params.devise }}</div>
+    {% if evol_ca >= 0 %}<span class="badge badge-up">↑ +{{ evol_ca }}%</span>
+    {% else %}<span class="badge badge-dn">↓ {{ evol_ca }}%</span>{% endif %}
+  </div>
+  <div class="kpi teal">
+    <div class="kpi-lbl">Bénéfice du mois</div>
+    <div class="kpi-val">{{ benefice_mois|floatformat:0 }}</div>
+    <div class="kpi-sub">{{ params.devise }}</div>
+  </div>
+  <div class="kpi coral">
+    <div class="kpi-lbl">Stock total</div>
+    <div class="kpi-val">{{ stock_total|floatformat:0 }} m</div>
+    <div class="kpi-sub">en boutique</div>
+    {% if nb_alertes > 0 %}<span class="badge badge-err">▲ {{ nb_alertes }} alerte{% if nb_alertes > 1 %}s{% endif %}</span>{% endif %}
+  </div>
+  <div class="kpi blue">
+    <div class="kpi-lbl">Prêts actifs</div>
+    <div class="kpi-val">{{ prets_en_cours }}</div>
+    <div class="kpi-sub">sorties</div>
+    {% if prets_retard > 0 %}<span class="badge badge-err">{{ prets_retard }} en retard</span>{% endif %}
+  </div>
+</div>
+
+<div class="charts-row">
+  <div class="card">
+    <div class="card-title">
+      Chiffre d'affaires &amp; Bénéfices
+      <div class="flex ic g8">
+        <button class="btn btn-sm" id="btn-sem" onclick="loadChart('semaine')">Semaine</button>
+        <button class="btn btn-sm btn-primary" id="btn-mois" onclick="loadChart('mois')">Mois</button>
+      </div>
+    </div>
+    <canvas id="chartCA" height="90"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Ventes par genre</div>
+    <canvas id="chartGenre" height="140"></canvas>
+    <div id="genre-legend" class="mt8" style="font-size:11px"></div>
+  </div>
+</div>
+
+<div class="bottom-row">
+  <div class="card">
+    <div class="card-title">Top tissus vendus <a href="{% url 'boutique:produits' %}" class="btn btn-sm">Stocks</a></div>
+    <canvas id="chartTop" height="120"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Mes tâches <a href="{% url 'boutique:taches' %}" class="btn btn-sm">Toutes</a></div>
+    <table class="tbl">
+      <thead><tr><th>Tâche</th><th>Priorité</th><th>Échéance</th><th>Statut</th></tr></thead>
+      <tbody>
+        {% for t in mes_taches %}
+        <tr>
+          <td class="fw5">{{ t.titre|truncatechars:25 }}</td>
+          <td><span class="badge {% if t.priorite == 'urgente' %}badge-err{% elif t.priorite == 'haute' %}badge-warn{% else %}badge-neutral{% endif %}">{{ t.get_priorite_display }}</span></td>
+          <td class="sm {% if t.en_retard %}text-coral{% else %}muted{% endif %}">{{ t.echeance|date:"d/m/Y"|default:"—" }}</td>
+          <td><span class="badge badge-info">{{ t.get_statut_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted)">Aucune tâche en cours</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt16">
+  <div class="card-title">Dernières ventes <a href="{% url 'boutique:ventes' %}" class="btn btn-sm">Voir toutes</a></div>
+  <table class="tbl">
+    <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Total</th><th>Bénéfice</th><th>Paiement</th></tr></thead>
+    <tbody>
+      {% for v in dernieres_ventes %}
+      <tr onclick="location.href='{% url 'boutique:vente_detail' v.pk %}'" style="cursor:pointer">
+        <td class="fw5 text-p">{{ v.numero }}</td>
+        <td class="sm muted">{{ v.date|date:"d/m/Y H:i" }}</td>
+        <td>{{ v.nom_client_affiche }}</td>
+        <td class="fw5">{{ v.montant_total|floatformat:0 }} {{ params.devise }}</td>
+        <td class="fw5 text-teal">{{ v.benefice_total|floatformat:0 }} {{ params.devise }}</td>
+        <td><span class="badge badge-neutral">{{ v.get_mode_paiement_display }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">Aucune vente. <a href="{% url 'boutique:vente_nouvelle' %}" style="color:var(--p)">Créer la première</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if produits_alerte %}
+<div class="alert alert-warn mt16">
+  ⚠ <strong>Alertes stock :</strong>
+  {% for p in produits_alerte %}<a href="{% url 'boutique:produit_modifier' p.pk %}" style="color:inherit;margin-left:8px">{{ p.nom }} ({{ p.stock_metres }}m)</a>{% if not forloop.last %},{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+const GOLD='{{ theme.primary }}',TEAL='#1D7A5F',CORAL='#C05A3A',BLUE='#2A5FA8';
+let cCA,cG,cT;
+async function loadChart(p){
+  document.getElementById('btn-sem').classList.toggle('btn-primary',p==='semaine');
+  document.getElementById('btn-mois').classList.toggle('btn-primary',p==='mois');
+  const d=await(await fetch(`{% url 'boutique:api_stats_ventes' %}?periode=${p}`)).json();
+  if(cCA)cCA.destroy();
+  cCA=new Chart(document.getElementById('chartCA').getContext('2d'),{
+    type:'bar',data:{labels:d.labels,datasets:[{label:'CA',data:d.data,backgroundColor:GOLD+'88',borderColor:GOLD,borderWidth:1.5,borderRadius:3}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#6B5E4A'}},y:{grid:{color:'rgba(26,22,18,.06)'},ticks:{font:{size:10},color:'#6B5E4A',callback:v=>v>=1000?(v/1000)+'k':v}}}}
+  });
+}
+async function loadStats(){
+  const d=await(await fetch("{% url 'boutique:api_stats_dashboard' %}")).json();
+  const lbs=Object.keys(d.genre_data),vals=Object.values(d.genre_data);
+  const cols=[GOLD,BLUE,TEAL,CORAL];
+  if(cG)cG.destroy();
+  cG=new Chart(document.getElementById('chartGenre').getContext('2d'),{
+    type:'doughnut',data:{labels:lbs,datasets:[{data:vals,backgroundColor:cols,borderWidth:0,spacing:2,borderRadius:4}]},
+    options:{responsive:true,cutout:'65%',plugins:{legend:{display:false}}}
+  });
+  const tot=vals.reduce((a,b)=>a+b,0);
+  document.getElementById('genre-legend').innerHTML=lbs.map((l,i)=>
+    `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+      <span style="width:8px;height:8px;border-radius:2px;background:${cols[i]};display:inline-block"></span>
+      <span style="color:var(--muted)">${l}</span>
+      <span style="margin-left:auto;font-weight:500">${tot>0?Math.round(vals[i]/tot*100):0}%</span>
+    </div>`).join('');
+  if(cT)cT.destroy();
+  cT=new Chart(document.getElementById('chartTop').getContext('2d'),{
+    type:'bar',
+    data:{labels:d.top_produits.map(p=>p.nom.length>14?p.nom.slice(0,14)+'…':p.nom),
+      datasets:[{label:'Mètres',data:d.top_produits.map(p=>p.metres),
+        backgroundColor:[GOLD,TEAL,BLUE,CORAL,'#8B6914'].map(c=>c+'cc'),borderWidth:0,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(26,22,18,.06)'},ticks:{font:{size:10},color:'#6B5E4A'}},
+              y:{grid:{display:false},ticks:{font:{size:10},color:'#6B5E4A'}}}}
+  });
+}
+loadChart('mois');loadStats();
+</script>
+{% endblock %}

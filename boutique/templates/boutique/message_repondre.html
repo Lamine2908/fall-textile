@@ -1,0 +1,21 @@
+{% extends "boutique/base.html" %}
+{% block title %}Répondre — Fall Textile{% endblock %}
+{% block tb_title %}Répondre à : {{ parent.sujet|truncatechars:40 }}{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:message_detail' parent.pk %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:680px;margin:0 auto">
+  <div class="card mb16" style="background:var(--surface);border:1px solid var(--border2)">
+    <div class="sm muted mb8">Message original de <strong>{{ parent.expediteur.get_full_name|default:parent.expediteur.username }}</strong> le {{ parent.created_at|date:"d/m/Y" }}</div>
+    <div style="white-space:pre-wrap;font-size:12px;color:var(--muted)">{{ parent.corps|truncatechars:300 }}</div>
+  </div>
+  <div class="card">
+    <form method="post">{% csrf_token %}
+      <div class="form-row"><label>Votre réponse *</label><textarea name="corps" required style="min-height:200px" placeholder="Rédigez votre réponse…"></textarea></div>
+      <div class="flex g8 mt16">
+        <button type="submit" class="btn btn-primary">↩ Envoyer la réponse</button>
+        <a href="{% url 'boutique:message_detail' parent.pk %}" class="btn">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "boutique/base.html" %}
+{% block title %}Caisse — Fall Textile{% endblock %}
+{% block tb_title %}Caisse — Nouvelle vente{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:ventes' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;height:calc(100vh - var(--th) - var(--fh) - 48px);min-height:400px">
+  <div style="display:flex;flex-direction:column;gap:14px;overflow:hidden">
+    <div class="card" style="flex-shrink:0">
+      <div class="flex ic g8">
+        <input type="text" id="s-prod" placeholder="🔍 Rechercher un tissu…" style="flex:1;padding:9px 12px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit">
+        <select id="s-genre" style="padding:9px 12px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit">
+          <option value="">Tous genres</option><option value="Homme">Homme</option><option value="Femme">Femme</option><option value="Homme & Femme">H &amp; F</option>
+        </select>
+      </div>
+    </div>
+    <div class="card" style="flex:1;overflow-y:auto">
+      <table class="tbl" id="tbl-p">
+        <thead><tr><th>Tissu</th><th>Genre</th><th>Stock</th><th>Px achat</th><th>Px vente</th><th>Bén./m</th><th></th></tr></thead>
+        <tbody>
+          {% for p in produits %}
+          <tr data-nom="{{ p.nom }}" data-genre="{{ p.get_genre_display }}" data-ref="{{ p.reference }}"
+              data-id="{{ p.pk }}" data-pv="{{ p.prix_vente }}" data-pa="{{ p.prix_achat }}" data-stock="{{ p.stock_metres }}">
+            <td><div class="fw5">{{ p.nom }}</div><div class="sm muted">{{ p.reference }}{% if p.couleur %} · {{ p.couleur }}{% endif %}</div></td>
+            <td><span class="badge badge-neutral">{{ p.get_genre_display }}</span></td>
+            <td {% if p.stock_critique %}style="color:var(--coral)"{% endif %}>{{ p.stock_metres|floatformat:2 }}m</td>
+            <td class="muted">{{ p.prix_achat|floatformat:0 }}</td>
+            <td class="fw5 text-p">{{ p.prix_vente|floatformat:0 }}</td>
+            <td class="sm text-teal">{{ p.benefice_metre|floatformat:0 }}</td>
+            <td><button class="btn btn-sm btn-primary" onclick="addLine({{ p.pk }},'{{ p.nom|escapejs }}',{{ p.prix_vente }},{{ p.prix_achat }},{{ p.stock_metres }})">+ Ajouter</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="flex-shrink:0">
+      <div class="card-title" style="margin-bottom:12px">Client &amp; Paiement</div>
+      <div class="form-row"><label>Nom client</label><input type="text" id="c-nom" placeholder="Optionnel"></div>
+      <div class="form-row" style="margin-bottom:0"><label>Mode paiement</label>
+        <select id="c-pay">
+          <option value="especes">Espèces</option><option value="mobile">Mobile Money</option>
+          <option value="virement">Virement</option><option value="cheque">Chèque</option>
+        </select>
+      </div>
+    </div>
+    <div class="card" style="flex:1;overflow-y:auto">
+      <div class="card-title">Panier <span id="nb-l" class="badge badge-neutral">0</span></div>
+      <div id="panier">
+        <div id="p-vide" style="text-align:center;color:var(--muted);padding:30px 0;font-size:12px">Ajoutez des tissus depuis la liste.</div>
+      </div>
+    </div>
+    <div class="card" style="flex-shrink:0">
+      <div class="form-row" style="margin-bottom:10px"><label>Remise (%)</label><input type="number" id="remise" value="0" min="0" max="100" oninput="calcTotal()"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px">
+        <div class="flex jb sm muted" style="margin-bottom:4px"><span>Sous-total</span><span id="st">0 {{ params.devise }}</span></div>
+        <div class="flex jb sm" style="color:var(--coral);margin-bottom:4px;display:none" id="rem-row"><span>Remise</span><span id="rem-v">0</span></div>
+        <div class="flex jb fw5" style="font-size:16px"><span>Total</span><span id="tot" style="color:var(--p)">0 {{ params.devise }}</span></div>
+        <div class="flex jb sm" style="color:var(--teal);margin-top:4px"><span>Bénéfice estimé</span><span id="ben">0 {{ params.devise }}</span></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px" onclick="valider()" id="btn-v" disabled>✓ Enregistrer la vente</button>
+      <div id="msg" class="mt8 sm" style="text-align:center"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const lignes=[];
+const DEVISE='{{ params.devise }}';
+const rows=[...document.querySelectorAll('#tbl-p tbody tr')];
+function filtrer(){
+  const q=document.getElementById('s-prod').value.toLowerCase();
+  const g=document.getElementById('s-genre').value;
+  rows.forEach(r=>{
+    const ok=(!q||r.dataset.nom.toLowerCase().includes(q)||r.dataset.ref.toLowerCase().includes(q))&&(!g||r.dataset.genre===g);
+    r.style.display=ok?'':'none';
+  });
+}
+document.getElementById('s-prod').addEventListener('input',filtrer);
+document.getElementById('s-genre').addEventListener('change',filtrer);
+function addLine(id,nom,pv,pa,stock){
+  const ex=lignes.find(l=>l.id==id);
+  if(ex){if(ex.metres+0.5>stock){alert('Stock max: '+stock+'m');return;}ex.metres=Math.round((ex.metres+0.5)*100)/100;}
+  else lignes.push({id,nom,pv,pa,stock,metres:Math.min(1.0,stock)});
+  render();
+}
+function removeLine(i){lignes.splice(i,1);render();}
+function setMetre(i,v){const m=parseFloat(v)||0;if(m>lignes[i].stock){alert('Stock max: '+lignes[i].stock+'m');return;}lignes[i].metres=m;calcTotal();}
+function render(){
+  const ct=document.getElementById('panier');
+  document.getElementById('nb-l').textContent=lignes.length;
+  document.getElementById('p-vide').style.display=lignes.length?'none':'block';
+  ct.querySelectorAll('.li').forEach(e=>e.remove());
+  lignes.forEach((l,i)=>{
+    const d=document.createElement('div');d.className='li';
+    d.style.cssText='border-bottom:1px solid var(--border);padding:8px 0;font-size:12px';
+    d.innerHTML=`<div class="flex jb ic"><span class="fw5">${l.nom}</span><button onclick="removeLine(${i})" style="background:none;border:none;color:var(--coral);cursor:pointer;font-size:16px;line-height:1">×</button></div>
+    <div class="flex ic g8" style="margin-top:5px">
+      <label class="muted sm">Mètres:</label>
+      <input type="number" value="${l.metres}" min="0.1" step="0.1" max="${l.stock}"
+        style="width:70px;padding:4px 7px;border:1px solid var(--border2);border-radius:6px;font-size:12px"
+        oninput="setMetre(${i},this.value)" onchange="setMetre(${i},this.value)">
+      <span class="muted sm">/ ${l.stock}m</span>
+    </div>
+    <div class="flex jb sm muted" style="margin-top:4px">
+      <span>${l.pv.toLocaleString()} ${DEVISE}/m</span>
+      <span class="fw5" style="color:var(--deep)" id="lt-${i}">${Math.round(l.metres*l.pv).toLocaleString()} ${DEVISE}</span>
+    </div>`;
+    ct.appendChild(d);
+  });
+  calcTotal();
+}
+function calcTotal(){
+  const st=lignes.reduce((a,l)=>a+l.metres*l.pv,0);
+  const bt=lignes.reduce((a,l)=>a+l.metres*(l.pv-l.pa),0);
+  const r=parseFloat(document.getElementById('remise').value)||0;
+  const mr=st*r/100,tot=st-mr;
+  document.getElementById('st').textContent=Math.round(st).toLocaleString()+' '+DEVISE;
+  document.getElementById('tot').textContent=Math.round(tot).toLocaleString()+' '+DEVISE;
+  document.getElementById('ben').textContent=Math.round(bt).toLocaleString()+' '+DEVISE;
+  document.getElementById('rem-v').textContent='-'+Math.round(mr).toLocaleString()+' '+DEVISE;
+  document.getElementById('rem-row').style.display=r>0?'flex':'none';
+  document.getElementById('btn-v').disabled=lignes.length===0;
+  lignes.forEach((l,i)=>{const el=document.getElementById('lt-'+i);if(el)el.textContent=Math.round(l.metres*l.pv).toLocaleString()+' '+DEVISE;});
+}
+async function valider(){
+  if(!lignes.length)return;
+  const btn=document.getElementById('btn-v');btn.disabled=true;btn.textContent='Enregistrement…';
+  try{
+    const r=await fetch("{% url 'boutique:vente_nouvelle' %}",{method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'},
+      body:JSON.stringify({client:document.getElementById('c-nom').value,
+        mode_paiement:document.getElementById('c-pay').value,
+        remise:parseFloat(document.getElementById('remise').value)||0,
+        lignes:lignes.map(l=>({produit_id:l.id,metres:l.metres,prix_metre:l.pv}))})});
+    const d=await r.json();
+    if(d.success){
+      document.getElementById('msg').innerHTML=`<span style="color:var(--teal)">✓ Vente ${d.numero} enregistrée!</span> <a href="/ventes/${d.vente_id}/" style="color:var(--p)">Voir facture →</a>`;
+      lignes.length=0;render();document.getElementById('c-nom').value='';
+    }else{document.getElementById('msg').innerHTML=`<span style="color:var(--coral)">✗ ${d.error}</span>`;btn.disabled=false;btn.textContent='✓ Enregistrer la vente';}
+  }catch(e){document.getElementById('msg').innerHTML=`<span style="color:var(--coral)">Erreur réseau</span>`;btn.disabled=false;btn.textContent='✓ Enregistrer la vente';}
+}
+</script>
+{% endblock %}

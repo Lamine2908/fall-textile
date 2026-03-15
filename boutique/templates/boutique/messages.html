@@ -1,0 +1,28 @@
+{% extends "boutique/base.html" %}
+{% block title %}Messagerie — Fall Textile{% endblock %}
+{% block tb_title %}Messagerie{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:message_nouveau' %}" class="btn btn-primary">+ Nouveau message</a>{% endblock %}
+{% block content %}
+<div class="flex g8 mb16">
+  <a href="?boite=recus" class="btn {% if boite == 'recus' %}btn-primary{% endif %}">📥 Reçus</a>
+  <a href="?boite=envoyes" class="btn {% if boite == 'envoyes' %}btn-primary{% endif %}">📤 Envoyés</a>
+</div>
+<div class="card">
+  <table class="tbl">
+    <thead><tr><th>Sujet</th><th>{% if boite == 'recus' %}De{% else %}À{% endif %}</th><th>Type</th><th>Date</th><th>Lu</th></tr></thead>
+    <tbody>
+      {% for m in msgs %}
+      <tr onclick="location.href='{% url 'boutique:message_detail' m.pk %}'" style="cursor:pointer;{% if m.pk not in lus_ids and boite == 'recus' %}font-weight:500{% endif %}">
+        <td>{% if m.pk not in lus_ids and boite == 'recus' %}<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--p);margin-right:6px;vertical-align:middle"></span>{% endif %}{{ m.sujet|truncatechars:50 }}</td>
+        <td class="muted">{% if boite == 'recus' %}{{ m.expediteur.get_full_name|default:m.expediteur.username }}{% else %}{{ m.destinataires.count }} destinataire{% if m.destinataires.count > 1 %}s{% endif %}{% endif %}</td>
+        <td><span class="badge {% if m.type_message == 'email' %}badge-info{% else %}badge-neutral{% endif %}">{{ m.get_type_message_display }}</span></td>
+        <td class="sm muted">{{ m.created_at|date:"d/m/Y H:i" }}</td>
+        <td>{% if m.pk in lus_ids or boite == 'envoyes' %}<span style="color:var(--teal)">✓</span>{% else %}<span style="color:var(--muted)">○</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">Aucun message dans cette boîte.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "boutique/base.html" %}
+{% block title %}Nouveau message — Fall Textile{% endblock %}
+{% block tb_title %}Nouveau message{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:messages' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:680px;margin:0 auto"><div class="card">
+  <form method="post">{% csrf_token %}
+    <div class="form-row"><label>Type</label>
+      <select name="type_message" id="t-msg" onchange="toggleExt()">
+        <option value="interne">Message interne (entre utilisateurs)</option>
+        <option value="email">Email externe</option>
+      </select>
+    </div>
+    <div class="form-row" id="row-dest"><label>Destinataires internes</label>
+      <select name="destinataires" multiple style="min-height:100px">
+        {% for u in utilisateurs %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }} ({{ u.username }})</option>{% endfor %}
+      </select>
+      <div class="sm muted mt8">Maintenez Ctrl pour sélectionner plusieurs.</div>
+    </div>
+    <div class="form-row" id="row-ext" style="display:none"><label>Email externe *</label>
+      <input type="email" name="email_externe" placeholder="destinataire@email.com">
+    </div>
+    <div class="form-row"><label>Sujet *</label><input type="text" name="sujet" required placeholder="Objet du message"></div>
+    <div class="form-row"><label>Message *</label><textarea name="corps" required style="min-height:180px" placeholder="Rédigez votre message ici…"></textarea></div>
+    <div class="flex g8 mt16">
+      <button type="submit" class="btn btn-primary">✉ Envoyer</button>
+      <a href="{% url 'boutique:messages' %}" class="btn">Annuler</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function toggleExt(){
+  const t=document.getElementById('t-msg').value;
+  document.getElementById('row-dest').style.display=t==='interne'?'':'none';
+  document.getElementById('row-ext').style.display=t==='email'?'':'none';
+}
+</script>
+{% endblock %}

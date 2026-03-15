@@ -1,0 +1,84 @@
+{% extends "boutique/base.html" %}
+{% block title %}Nouvel achat — Fall Textile{% endblock %}
+{% block tb_title %}Enregistrer un achat{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:achats' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:800px;margin:0 auto"><div class="card">
+  <div class="form-grid mb16">
+    <div class="form-row"><label>Fournisseur</label>
+      <select id="f-id"><option value="">— Sélectionner —</option>
+      {% for f in fournisseurs %}<option value="{{ f.pk }}">{{ f.nom }}</option>{% endfor %}</select>
+    </div>
+    <div class="form-row"><label>Date d'achat *</label><input type="date" id="d-achat" value="{% now 'Y-m-d' %}" required></div>
+  </div>
+  <div class="form-row mb16"><label>Notes</label><input type="text" id="n-achat" placeholder="Remarques…"></div>
+  <div class="card-title mb16">Articles achetés</div>
+  <div class="flex ic g8 mb16">
+    <select id="sel-p" style="flex:1;padding:8px 11px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit">
+      <option value="">— Choisir un tissu —</option>
+      {% for p in produits %}<option value="{{ p.pk }}" data-nom="{{ p.nom }}" data-pa="{{ p.prix_achat }}">{{ p.nom }} ({{ p.reference }}) — stock: {{ p.stock_metres|floatformat:2 }}m</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" onclick="addL()">+ Ajouter</button>
+  </div>
+  <table class="tbl" id="tbl-l">
+    <thead><tr><th>Tissu</th><th>Mètres</th><th>Prix achat/m ({{ params.devise }})</th><th>Montant</th><th></th></tr></thead>
+    <tbody id="l-body">
+      <tr id="r-vide"><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Ajoutez des articles.</td></tr>
+    </tbody>
+  </table>
+  <div class="flex jb fw5 mt16" style="font-size:15px"><span>Total achat</span><span id="tot-a" style="color:var(--p)">0 {{ params.devise }}</span></div>
+  <div class="flex g8 mt16">
+    <button class="btn btn-primary" onclick="valider()" id="btn-v" disabled>✓ Enregistrer &amp; mettre à jour le stock</button>
+    <a href="{% url 'boutique:achats' %}" class="btn">Annuler</a>
+  </div>
+  <div id="msg" class="mt8 sm"></div>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const lignes=[];
+const DEVISE='{{ params.devise }}';
+function addL(){
+  const sel=document.getElementById('sel-p');
+  const opt=sel.options[sel.selectedIndex];
+  if(!opt.value)return;
+  if(lignes.find(l=>l.id==opt.value)){alert('Déjà dans la liste.');return;}
+  lignes.push({id:opt.value,nom:opt.dataset.nom,prix:parseFloat(opt.dataset.pa)||0,metres:10});
+  render();
+}
+function removeL(i){lignes.splice(i,1);render();}
+function render(){
+  const tb=document.getElementById('l-body');
+  document.getElementById('r-vide').style.display=lignes.length?'none':'';
+  tb.querySelectorAll('.lr').forEach(r=>r.remove());
+  let tot=0;
+  lignes.forEach((l,i)=>{
+    tot+=l.metres*l.prix;
+    const tr=document.createElement('tr');tr.className='lr';
+    tr.innerHTML=`<td class="fw5">${l.nom}</td>
+    <td><input type="number" value="${l.metres}" min="0.1" step="0.1" style="width:90px;padding:5px 8px;border:1px solid var(--border2);border-radius:6px;font-size:12px" oninput="majM(${i},this.value)"></td>
+    <td><input type="number" value="${l.prix}" min="0" step="1" style="width:110px;padding:5px 8px;border:1px solid var(--border2);border-radius:6px;font-size:12px" oninput="majP(${i},this.value)"></td>
+    <td class="fw5" id="mt-${i}">${Math.round(l.metres*l.prix).toLocaleString()} ${DEVISE}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="removeL(${i})">×</button></td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('tot-a').textContent=Math.round(tot).toLocaleString()+' '+DEVISE;
+  document.getElementById('btn-v').disabled=lignes.length===0;
+}
+function majM(i,v){lignes[i].metres=parseFloat(v)||0;const el=document.getElementById('mt-'+i);if(el)el.textContent=Math.round(lignes[i].metres*lignes[i].prix).toLocaleString()+' '+DEVISE;document.getElementById('tot-a').textContent=Math.round(lignes.reduce((a,l)=>a+l.metres*l.prix,0)).toLocaleString()+' '+DEVISE;}
+function majP(i,v){lignes[i].prix=parseFloat(v)||0;const el=document.getElementById('mt-'+i);if(el)el.textContent=Math.round(lignes[i].metres*lignes[i].prix).toLocaleString()+' '+DEVISE;document.getElementById('tot-a').textContent=Math.round(lignes.reduce((a,l)=>a+l.metres*l.prix,0)).toLocaleString()+' '+DEVISE;}
+async function valider(){
+  const btn=document.getElementById('btn-v');btn.disabled=true;btn.textContent='Enregistrement…';
+  try{
+    const r=await fetch("{% url 'boutique:achat_nouveau' %}",{method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'},
+      body:JSON.stringify({fournisseur_id:document.getElementById('f-id').value,
+        date:document.getElementById('d-achat').value,notes:document.getElementById('n-achat').value,
+        lignes:lignes.map(l=>({produit_id:l.id,metres:l.metres,prix_metre:l.prix}))})});
+    const d=await r.json();
+    if(d.success){document.getElementById('msg').innerHTML=`<span style="color:var(--teal)">✓ Achat ${d.numero} enregistré, stocks mis à jour!</span> <a href="{% url 'boutique:achats' %}" style="color:var(--p)">Voir les achats →</a>`;lignes.length=0;render();}
+    else{document.getElementById('msg').innerHTML=`<span style="color:var(--coral)">✗ ${d.error}</span>`;btn.disabled=false;btn.textContent='✓ Enregistrer & mettre à jour le stock';}
+  }catch(e){document.getElementById('msg').innerHTML=`<span style="color:var(--coral)">Erreur réseau</span>`;btn.disabled=false;btn.textContent='✓ Enregistrer & mettre à jour le stock';}
+}
+</script>
+{% endblock %}

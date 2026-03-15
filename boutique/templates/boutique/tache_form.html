@@ -1,0 +1,29 @@
+{% extends "boutique/base.html" %}
+{% block title %}Nouvelle tâche — Fall Textile{% endblock %}
+{% block tb_title %}Nouvelle tâche{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:taches' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:580px;margin:0 auto"><div class="card">
+  <form method="post">{% csrf_token %}
+    <div class="form-row"><label>Titre *</label><input type="text" name="titre" required placeholder="Titre de la tâche"></div>
+    <div class="form-row"><label>Description</label><textarea name="description" placeholder="Détails de la tâche…"></textarea></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Assigner à *</label>
+        <select name="assigne_a" required>
+          {% for u in utilisateurs %}<option value="{{ u.pk }}" {% if u == request.user %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-row"><label>Priorité</label>
+        <select name="priorite">
+          <option value="basse">Basse</option>
+          <option value="normale" selected>Normale</option>
+          <option value="haute">Haute</option>
+          <option value="urgente">Urgente</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label>Échéance</label><input type="date" name="echeance" min="{{ today }}"></div>
+    <div class="flex g8 mt16"><button type="submit" class="btn btn-primary">Créer la tâche</button><a href="{% url 'boutique:taches' %}" class="btn">Annuler</a></div>
+  </form>
+</div></div>
+{% endblock %}

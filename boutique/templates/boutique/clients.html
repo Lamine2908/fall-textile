@@ -1,0 +1,17 @@
+{% extends "boutique/base.html" %}
+{% block title %}Clients — Fall Textile{% endblock %}
+{% block tb_title %}Clients{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:client_ajouter' %}" class="btn btn-primary">+ Nouveau client</a>{% endblock %}
+{% block content %}
+<div class="card"><table class="tbl">
+  <thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Nb. ventes</th><th>Inscrit le</th></tr></thead>
+  <tbody>
+    {% for c in clients %}
+    <tr><td class="fw5">{{ c.nom }}</td><td class="muted">{{ c.telephone|default:"—" }}</td><td class="muted">{{ c.email|default:"—" }}</td>
+    <td><span class="badge badge-neutral">{{ c.nb_ventes }}</span></td><td class="sm muted">{{ c.created_at|date:"d/m/Y" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">Aucun client. <a href="{% url 'boutique:client_ajouter' %}" style="color:var(--p)">Ajouter</a></td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

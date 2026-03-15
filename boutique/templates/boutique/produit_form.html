@@ -1,0 +1,80 @@
+{% extends "boutique/base.html" %}
+{% block title %}{{ action }} tissu — Fall Textile{% endblock %}
+{% block tb_title %}{{ action }} un tissu{% endblock %}
+{% block tb_actions %}<a href="{% url 'boutique:produits' %}" class="btn">← Retour</a>{% endblock %}
+{% block content %}
+<div style="max-width:700px;margin:0 auto">
+<div class="card">
+  <form method="post">{% csrf_token %}
+    <div class="form-grid">
+      <div class="form-row"><label>Nom *</label><input type="text" name="nom" value="{{ produit.nom|default:'' }}" required placeholder="ex: Bazin brodé doré"></div>
+      <div class="form-row"><label>Genre *</label>
+        <select name="genre" required>
+          <option value="H" {% if produit.genre == 'H' %}selected{% endif %}>Homme</option>
+          <option value="F" {% if produit.genre == 'F' %}selected{% endif %}>Femme</option>
+          <option value="HF" {% if not produit or produit.genre == 'HF' %}selected{% endif %}>H &amp; F</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Matière *</label>
+        <select name="matiere" required>
+          {% for v,l in produit.MATIERE_CHOICES|default:"" %}{% endfor %}
+          <option value="bazin" {% if produit.matiere == 'bazin' %}selected{% endif %}>Bazin</option>
+          <option value="wax" {% if produit.matiere == 'wax' %}selected{% endif %}>Wax / Holland</option>
+          <option value="soie" {% if produit.matiere == 'soie' %}selected{% endif %}>Soie</option>
+          <option value="coton" {% if produit.matiere == 'coton' %}selected{% endif %}>Coton</option>
+          <option value="kente" {% if produit.matiere == 'kente' %}selected{% endif %}>Kente</option>
+          <option value="gabardine" {% if produit.matiere == 'gabardine' %}selected{% endif %}>Gabardine</option>
+          <option value="lin" {% if produit.matiere == 'lin' %}selected{% endif %}>Lin</option>
+          <option value="dentelle" {% if produit.matiere == 'dentelle' %}selected{% endif %}>Dentelle</option>
+          <option value="autre" {% if not produit or produit.matiere == 'autre' %}selected{% endif %}>Autre</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Couleur</label><input type="text" name="couleur" value="{{ produit.couleur|default:'' }}" placeholder="ex: Doré, Bleu roi"></div>
+    </div>
+    <div class="form-grid3">
+      <div class="form-row"><label>Prix d'achat/m ({{ params.devise }}) *</label><input type="number" name="prix_achat" value="{{ produit.prix_achat|default:'0' }}" min="0" required></div>
+      <div class="form-row"><label>Prix de vente/m ({{ params.devise }}) *</label><input type="number" name="prix_vente" value="{{ produit.prix_vente|default:'' }}" min="0" required></div>
+      <div class="form-row"><label>Laize / largeur (m)</label><input type="number" name="laize" value="{{ produit.laize|default:'1.5' }}" step="0.01" min="0.1"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Bénéfice/m (calculé)</label>
+        <input type="text" id="benef-preview" readonly style="background:var(--surface);color:var(--teal);font-weight:500" value="—">
+      </div>
+      <div class="form-row"><label>Seuil alerte stock (m)</label><input type="number" name="stock_alerte" value="{{ produit.stock_alerte|default:'5' }}" step="0.01" min="0"></div>
+    </div>
+    {% if not produit %}
+    <div class="form-row"><label>Stock initial (m)</label><input type="number" name="stock_metres" value="0" step="0.01" min="0"></div>
+    {% endif %}
+    <div class="form-row"><label>Fournisseur</label>
+      <select name="fournisseur">
+        <option value="">— Aucun —</option>
+        {% for f in fournisseurs %}<option value="{{ f.pk }}" {% if produit.fournisseur_id == f.pk %}selected{% endif %}>{{ f.nom }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row"><label>Description</label><textarea name="description" placeholder="Caractéristiques, origine, remarques...">{{ produit.description|default:'' }}</textarea></div>
+    <div class="flex g8 mt16">
+      <button type="submit" class="btn btn-primary">{{ action }} le tissu</button>
+      <a href="{% url 'boutique:produits' %}" class="btn">Annuler</a>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function calcBenef(){
+  const pa=parseFloat(document.querySelector('[name=prix_achat]').value)||0;
+  const pv=parseFloat(document.querySelector('[name=prix_vente]').value)||0;
+  const b=pv-pa;
+  const el=document.getElementById('benef-preview');
+  el.value=b.toLocaleString()+' {{ params.devise }} (marge: '+(pa>0?Math.round(b/pa*100):0)+'%)';
+  el.style.color=b>=0?'var(--teal)':'var(--coral)';
+}
+document.querySelector('[name=prix_achat]').addEventListener('input',calcBenef);
+document.querySelector('[name=prix_vente]').addEventListener('input',calcBenef);
+calcBenef();
+</script>
+{% endblock %}

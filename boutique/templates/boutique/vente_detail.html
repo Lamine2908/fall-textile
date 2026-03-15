@@ -1,0 +1,51 @@
+{% extends "boutique/base.html" %}
+{% block title %}{{ vente.numero }} — Fall Textile{% endblock %}
+{% block tb_title %}{{ vente.numero }}{% endblock %}
+{% block tb_sub %}{{ vente.date|date:"d/m/Y à H:i" }}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:ventes' %}" class="btn">← Retour</a>
+<a href="{% url 'boutique:vente_facture' vente.pk %}" class="btn btn-primary" target="_blank">↓ Facture PDF</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:700px;margin:0 auto">
+  <div class="grid2 mb16">
+    <div class="card"><div class="kpi-lbl">Client</div><div class="fw5" style="font-size:15px;margin-top:4px">{{ vente.nom_client_affiche }}</div></div>
+    <div class="card"><div class="kpi-lbl">Paiement</div><div class="fw5" style="font-size:15px;margin-top:4px">{{ vente.get_mode_paiement_display }}</div><span class="badge badge-ok mt8">{{ vente.get_statut_display }}</span></div>
+  </div>
+  <div class="card mb16">
+    <div class="card-title">Articles</div>
+    <table class="tbl">
+      <thead><tr><th>Tissu</th><th>Genre</th><th>Mètres</th><th>Px achat/m</th><th>Px vente/m</th><th>Total</th><th>Bénéfice</th></tr></thead>
+      <tbody>
+        {% for l in vente.lignes.all %}
+        <tr>
+          <td class="fw5">{{ l.produit.nom }}</td>
+          <td><span class="badge badge-neutral">{{ l.produit.get_genre_display }}</span></td>
+          <td>{{ l.metres|floatformat:2 }}m</td>
+          <td class="muted">{{ l.prix_metre_achat|floatformat:0 }} {{ params.devise }}</td>
+          <td class="text-p">{{ l.prix_metre_vente|floatformat:0 }} {{ params.devise }}</td>
+          <td class="fw5">{{ l.montant_total|floatformat:0 }} {{ params.devise }}</td>
+          <td class="fw5 {% if l.benefice >= 0 %}text-teal{% else %}text-coral{% endif %}">{{ l.benefice|floatformat:0 }} {{ params.devise }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
+      <div class="flex jb sm muted" style="margin-bottom:4px"><span>Sous-total</span><span>{{ vente.sous_total|floatformat:0 }} {{ params.devise }}</span></div>
+      {% if vente.remise > 0 %}<div class="flex jb sm" style="color:var(--coral);margin-bottom:4px"><span>Remise ({{ vente.remise }}%)</span><span>-{{ vente.montant_remise|floatformat:0 }} {{ params.devise }}</span></div>{% endif %}
+      <div class="flex jb fw5" style="font-size:16px;margin-bottom:4px"><span>Total</span><span style="color:var(--p)">{{ vente.montant_total|floatformat:0 }} {{ params.devise }}</span></div>
+      <div class="flex jb sm" style="color:var(--teal)"><span>Bénéfice net</span><span class="fw5">{{ vente.benefice_total|floatformat:0 }} {{ params.devise }}</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Infos</div>
+    <table class="tbl"><tbody>
+      <tr><td class="muted">Numéro</td><td class="fw5">{{ vente.numero }}</td></tr>
+      <tr><td class="muted">Date</td><td>{{ vente.date|date:"d/m/Y à H:i" }}</td></tr>
+      <tr><td class="muted">Vendeur</td><td>{{ vente.vendu_par.get_full_name|default:vente.vendu_par.username }}</td></tr>
+      {% if vente.pret_origine %}<tr><td class="muted">Origine</td><td><span class="badge badge-info">Prêt {{ vente.pret_origine.numero }}</span></td></tr>{% endif %}
+      {% if vente.notes %}<tr><td class="muted">Notes</td><td>{{ vente.notes }}</td></tr>{% endif %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

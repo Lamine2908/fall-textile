@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}Fall Textile{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --p:{{ theme.primary }};--pd:{{ theme.primary_dark }};--pl:{{ theme.primary_light }};
+  --bg:{{ theme.bg_deep }};--bgw:{{ theme.bg_warm }};
+  --surface:#F7F3EC;--surface2:#EDE8DF;--white:#fff;
+  --muted:#6B5E4A;--deep:#1A1612;
+  --border:rgba(26,22,18,.08);--border2:rgba(26,22,18,.15);
+  --teal:#1D7A5F;--teal-l:#E0F2EC;--coral:#C05A3A;--coral-l:#FAE8E0;
+  --blue:#2A5FA8;--blue-l:#E3EBF8;--green:#2D7D3A;--green-l:#E5F5E8;
+  --red:#B02020;--red-l:#FCEAEA;--amber:#B8860B;--amber-l:#FFF8E1;
+  --r:8px;--sw:230px;--th:54px;--fh:30px;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--deep);font-size:13px;line-height:1.5}
+.shell{display:flex;height:100vh;overflow:hidden}
+/* SIDEBAR */
+.sb{width:var(--sw);min-width:var(--sw);background:var(--bg);display:flex;flex-direction:column;transition:width .25s,min-width .25s;overflow:hidden;z-index:100;flex-shrink:0}
+.sb.collapsed{width:52px;min-width:52px}
+.sb.collapsed .lbl,.sb.collapsed .logo-n,.sb.collapsed .sec-t{opacity:0;pointer-events:none}
+.sb.collapsed .logo-w,.sb.collapsed .nav-a,.sb.collapsed .sb-tog{justify-content:center;padding-left:0;padding-right:0}
+.sb.collapsed .nav-a.active::before{display:none}
+.logo-w{display:flex;align-items:center;gap:10px;padding:18px 14px 14px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.logo-ic{width:32px;height:32px;min-width:32px;background:var(--p);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-ic svg{width:18px;height:18px}
+.logo-n{font-family:'DM Serif Display',serif;font-size:15px;color:#F7F3EC;white-space:nowrap;transition:opacity .2s}
+.logo-s{font-size:9px;color:rgba(255,255,255,.4);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.sec-t{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:14px 14px 5px;white-space:nowrap;transition:opacity .2s}
+.nav-a{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;color:rgba(255,255,255,.45);transition:color .15s,background .15s;white-space:nowrap;text-decoration:none;position:relative}
+.nav-a:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.06)}
+.nav-a.active{color:var(--p);background:rgba(255,255,255,.09)}
+.nav-a.active::before{content:'';position:absolute;left:0;top:5px;bottom:5px;width:2px;background:var(--p);border-radius:0 2px 2px 0}
+.nav-ic{width:17px;height:17px;min-width:17px;opacity:.7}
+.nav-a.active .nav-ic{opacity:1}
+.lbl{font-size:13px;white-space:nowrap;transition:opacity .2s}
+.nav-badge{background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:auto;flex-shrink:0}
+.sb-tog{margin-top:auto;padding:11px 14px;display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.25);cursor:pointer;border-top:1px solid rgba(255,255,255,.07);transition:color .15s;flex-shrink:0}
+.sb-tog:hover{color:var(--p)}
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:var(--th);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;gap:12px}
+.tb-title{font-family:'DM Serif Display',serif;font-size:17px;color:var(--deep)}
+.tb-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.tb-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--surface);animation:fi .2s ease}
+@keyframes fi{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:none}}
+.footer{height:var(--fh);background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0}
+.ft-st{display:flex;align-items:center;gap:16px;font-size:10px;color:rgba(255,255,255,.35)}
+.st-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot-g{background:#4CAF50}.dot-a{background:var(--p);animation:pd 2s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.3}}
+.ft-v{font-size:10px;color:rgba(255,255,255,.2)}
+/* COMPONENTS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);cursor:pointer;font-size:12px;font-family:inherit;font-weight:400;transition:all .15s;border:1px solid var(--border2);background:transparent;color:var(--muted);text-decoration:none}
+.btn:hover{background:var(--surface);color:var(--deep);border-color:var(--p)}
+.btn-primary{background:var(--p);border-color:var(--p);color:var(--deep);font-weight:500}
+.btn-primary:hover{background:var(--pd);border-color:var(--pd);color:#fff}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-danger{border-color:var(--coral);color:var(--coral)}.btn-danger:hover{background:var(--coral-l)}
+.btn-success{border-color:var(--teal);color:var(--teal)}.btn-success:hover{background:var(--teal-l)}
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card-title{font-size:13px;font-weight:500;color:var(--deep);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.kpi.p::after{background:var(--p)}.kpi.teal::after{background:var(--teal)}.kpi.coral::after{background:var(--coral)}.kpi.blue::after{background:var(--blue)}
+.kpi-lbl{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.kpi-val{font-family:'DM Serif Display',serif;font-size:26px;line-height:1;color:var(--deep)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500;margin-top:3px}
+.badge-up{background:#E8F5E9;color:#2E7D32}.badge-dn{background:#FFF3E0;color:#E65100}
+.badge-ok{background:var(--teal-l);color:var(--teal)}.badge-err{background:var(--red-l);color:var(--red)}
+.badge-warn{background:var(--amber-l);color:var(--amber)}.badge-info{background:var(--blue-l);color:var(--blue)}
+.badge-neutral{background:var(--surface2);color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:400;padding:0 10px 9px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 10px;font-size:12px;color:var(--deep);border-bottom:1px solid rgba(26,22,18,.04)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover td{background:var(--surface)}
+.tbl tbody tr{cursor:default}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 11px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;font-family:inherit;color:var(--deep);background:var(--white);transition:border-color .15s}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:var(--p)}
+.form-row textarea{min-height:80px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.alert{padding:10px 14px;border-radius:var(--r);font-size:12px;margin-bottom:14px;border-left:3px solid}
+.alert-success{background:var(--teal-l);border-color:var(--teal);color:var(--teal)}
+.alert-error{background:var(--red-l);border-color:var(--red);color:var(--red)}
+.alert-warn{background:var(--amber-l);border-color:var(--amber);color:var(--amber)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.flex{display:flex}.ic{align-items:center}.jb{justify-content:space-between}.g8{gap:8px}.g12{gap:12px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.mb16{margin-bottom:16px}.mb24{margin-bottom:24px}
+.muted{color:var(--muted)}.sm{font-size:11px}.fw5{font-weight:500}
+.text-p{color:var(--p)}.text-teal{color:var(--teal)}.text-coral{color:var(--coral)}
+.text-green{color:var(--green)}.text-red{color:var(--red)}
+.modal-back{position:fixed;inset:0;background:rgba(26,22,18,.5);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-back.open{display:flex}
+.modal{background:var(--white);border-radius:14px;padding:24px;max-width:500px;width:90%;max-height:85vh;overflow-y:auto}
+.modal-title{font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:16px}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+<nav class="sb" id="sb">
+  <div class="logo-w">
+    <div class="logo-ic">
+      <svg viewBox="0 0 18 18" fill="none">
+        <rect x="1" y="4" width="16" height="10" rx="2" fill="rgba(0,0,0,.5)"/>
+        <line x1="1" y1="7" x2="17" y2="7" stroke="rgba(255,255,255,.6)" stroke-width=".8"/>
+        <line x1="1" y1="10" x2="17" y2="10" stroke="rgba(255,255,255,.6)" stroke-width=".8"/>
+        <line x1="5" y1="4" x2="5" y2="14" stroke="rgba(255,255,255,.6)" stroke-width=".8"/>
+        <line x1="9" y1="4" x2="9" y2="14" stroke="rgba(255,255,255,.6)" stroke-width=".8"/>
+        <line x1="13" y1="4" x2="13" y2="14" stroke="rgba(255,255,255,.6)" stroke-width=".8"/>
+      </svg>
+    </div>
+    <div><span class="logo-n lbl">Fall Textile</span><span class="logo-s lbl" style="display:block">{% block logo_sub %}Gestion boutique{% endblock %}</span></div>
+  </div>
+
+  <div class="sec-t lbl">Principal</div>
+  <a href="{% url 'boutique:dashboard' %}" class="nav-a {% if page == 'dashboard' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg>
+    <span class="lbl">Dashboard</span>
+  </a>
+  <a href="{% url 'boutique:ventes' %}" class="nav-a {% if page == 'ventes' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4h12l-1 8H4L3 4z"/><path d="M1 2h2l1 2"/><circle cx="7" cy="15" r="1"/><circle cx="13" cy="15" r="1"/></svg>
+    <span class="lbl">Ventes</span>
+  </a>
+  <a href="{% url 'boutique:produits' %}" class="nav-a {% if page == 'stocks' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 2L16 5.5V12.5L9 16L2 12.5V5.5L9 2Z"/><path d="M2 5.5L9 9L16 5.5"/><line x1="9" y1="9" x2="9" y2="16"/></svg>
+    <span class="lbl">Stocks</span>
+  </a>
+  <a href="{% url 'boutique:achats' %}" class="nav-a {% if page == 'achats' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9V15H15V9"/><path d="M1 7H17L9 1L1 7Z"/><line x1="9" y1="7" x2="9" y2="15"/></svg>
+    <span class="lbl">Achats</span>
+  </a>
+
+  <div class="sec-t lbl">Gestion</div>
+  <a href="{% url 'boutique:prets' %}" class="nav-a {% if page == 'prets' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="9" cy="6" r="3"/><path d="M3 15c0-3.314 2.686-5 6-5s6 1.686 6 5"/><path d="M13 11l2 2-2 2"/></svg>
+    <span class="lbl">Prêts</span>
+  </a>
+  <a href="{% url 'boutique:clients' %}" class="nav-a {% if page == 'clients' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="6" r="3"/><path d="M1 15c0-3.314 2.686-5 6-5s6 1.686 6 5"/><circle cx="13" cy="7" r="2"/><path d="M16 15c0-2.209-1.343-4-3-4"/></svg>
+    <span class="lbl">Clients</span>
+  </a>
+  <a href="{% url 'boutique:fournisseurs' %}" class="nav-a {% if page == 'fournisseurs' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="8" width="14" height="8" rx="1.5"/><path d="M5 8V5a4 4 0 018 0v3"/></svg>
+    <span class="lbl">Fournisseurs</span>
+  </a>
+
+  <div class="sec-t lbl">Communication</div>
+  <a href="{% url 'boutique:messages' %}" class="nav-a {% if page == 'messages' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M2 7l7 4 7-4"/></svg>
+    <span class="lbl">Messagerie</span>
+    {% if nb_messages_non_lus > 0 %}<span class="nav-badge">{{ nb_messages_non_lus }}</span>{% endif %}
+  </a>
+  <a href="{% url 'boutique:taches' %}" class="nav-a {% if page == 'taches' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="2" width="12" height="14" rx="2"/><line x1="6" y1="6" x2="12" y2="6"/><line x1="6" y1="9" x2="12" y2="9"/><line x1="6" y1="12" x2="9" y2="12"/></svg>
+    <span class="lbl">Tâches</span>
+  </a>
+
+  <div class="sec-t lbl">Exports</div>
+  <a href="{% url 'boutique:export_stocks' %}" class="nav-a">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 14h10M9 2v9m-3-3l3 3 3-3"/></svg>
+    <span class="lbl">Excel Stocks</span>
+  </a>
+  <a href="{% url 'boutique:export_ventes' %}" class="nav-a">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 14h10M9 2v9m-3-3l3 3 3-3"/></svg>
+    <span class="lbl">Excel Ventes</span>
+  </a>
+  <a href="{% url 'boutique:export_benefices' %}" class="nav-a">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 14h10M9 2v9m-3-3l3 3 3-3"/></svg>
+    <span class="lbl">Excel Bénéfices</span>
+  </a>
+
+  {% if request.user.is_superuser %}
+  <div class="sec-t lbl">Admin</div>
+  <a href="{% url 'boutique:parametres' %}" class="nav-a {% if page == 'parametres' %}active{% endif %}">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="9" cy="9" r="2.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.22 3.22l1.42 1.42m8.72 8.72l1.42 1.42M3.22 14.78l1.42-1.42m8.72-8.72l1.42-1.42"/></svg>
+    <span class="lbl">Paramètres</span>
+  </a>
+  <a href="/admin/" class="nav-a">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M6 9h6M9 6v6"/></svg>
+    <span class="lbl">Django Admin</span>
+  </a>
+  {% endif %}
+
+  <a href="{% url 'logout' %}" class="nav-a" onclick="return confirm('Se déconnecter ?')">
+    <svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 9h8M12 6l3 3-3 3"/><path d="M11 4H4a1 1 0 00-1 1v8a1 1 0 001 1h7"/></svg>
+    <span class="lbl">Déconnexion</span>
+  </a>
+
+  <div class="sb-tog" onclick="toggleSb()">
+    <svg id="tgl-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 4L6 8L10 12"/></svg>
+    <span class="lbl" style="font-size:11px">Réduire</span>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="tb-title">{% block tb_title %}Dashboard{% endblock %}</div>
+      <div class="tb-sub">{% block tb_sub %}{% endblock %}</div>
+    </div>
+    <div class="tb-actions">
+      {% block tb_actions %}{% endblock %}
+      <div style="font-size:11px;color:var(--muted);border-left:1px solid var(--border);padding-left:12px">
+        {{ request.user.get_full_name|default:request.user.username }}
+        
+        <span class="badge badge-neutral" style="margin-left:4px">{% if request.user.profil.role == 'admin' %}Admin{% elif request.user.profil.role == 'dg' %}DG{% else %}Vendeur{% endif %}</span>
+        
+      </div>
+    </div>
+  </div>
+  <div class="content">
+    {% for msg in messages %}
+    <div class="alert alert-{% if msg.tags == 'error' %}error{% elif msg.tags == 'warning' %}warn{% else %}success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+  <div class="footer">
+    <div class="ft-st">
+      <span><span class="st-dot dot-g"></span>Connecté</span>
+      <span><span class="st-dot dot-a"></span>SQLite</span>
+      <span>{{ request.user.username }}</span>
+    </div>
+    <div class="ft-v">Fall Textile v1.0</div>
+  </div>
+</div>
+</div>
+<script>
+function toggleSb(){
+  const sb=document.getElementById('sb');
+  const ic=document.getElementById('tgl-ic');
+  sb.classList.toggle('collapsed');
+  ic.querySelector('path').setAttribute('d',sb.classList.contains('collapsed')?'M6 4L10 8L6 12':'M10 4L6 8L10 12');
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

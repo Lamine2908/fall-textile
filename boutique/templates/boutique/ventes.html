@@ -1,0 +1,42 @@
+{% extends "boutique/base.html" %}
+{% block title %}Ventes — Fall Textile{% endblock %}
+{% block tb_title %}Historique des Ventes{% endblock %}
+{% block tb_sub %}CA : {{ ca_total|floatformat:0 }} {{ params.devise }} | Bénéfice : {{ benefice_total|floatformat:0 }} {{ params.devise }}{% endblock %}
+{% block tb_actions %}
+<a href="{% url 'boutique:export_ventes' %}" class="btn">↓ Excel</a>
+<a href="{% url 'boutique:vente_nouvelle' %}" class="btn btn-primary">+ Nouvelle vente</a>
+{% endblock %}
+{% block content %}
+<div class="card mb16">
+  <form method="get" class="flex ic g8" style="flex-wrap:wrap">
+    <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px">Du</label>
+    <input type="date" name="date_debut" value="{{ date_debut }}" style="padding:7px 10px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit"></div>
+    <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px">Au</label>
+    <input type="date" name="date_fin" value="{{ date_fin }}" style="padding:7px 10px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:inherit"></div>
+    <div style="align-self:flex-end"><button type="submit" class="btn btn-primary">Filtrer</button></div>
+    <div style="align-self:flex-end"><a href="{% url 'boutique:ventes' %}" class="btn">Reset</a></div>
+  </form>
+</div>
+<div class="card">
+  <table class="tbl">
+    <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Articles</th><th>Remise</th><th>Total</th><th>Bénéfice</th><th>Paiement</th><th>Facture</th></tr></thead>
+    <tbody>
+      {% for v in ventes %}
+      <tr onclick="location.href='{% url 'boutique:vente_detail' v.pk %}'" style="cursor:pointer">
+        <td class="fw5 text-p">{{ v.numero }}</td>
+        <td class="sm muted">{{ v.date|date:"d/m/Y H:i" }}</td>
+        <td>{{ v.nom_client_affiche }}</td>
+        <td class="muted">{{ v.lignes.count }}</td>
+        <td>{% if v.remise > 0 %}<span class="badge badge-warn">{{ v.remise }}%</span>{% else %}—{% endif %}</td>
+        <td class="fw5">{{ v.montant_total|floatformat:0 }} {{ params.devise }}</td>
+        <td class="fw5 {% if v.benefice_total >= 0 %}text-teal{% else %}text-coral{% endif %}">{{ v.benefice_total|floatformat:0 }} {{ params.devise }}</td>
+        <td><span class="badge badge-neutral">{{ v.get_mode_paiement_display }}</span></td>
+        <td onclick="event.stopPropagation()"><a href="{% url 'boutique:vente_facture' v.pk %}" class="btn btn-sm" target="_blank">PDF</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">Aucune vente. <a href="{% url 'boutique:vente_nouvelle' %}" style="color:var(--p)">Première vente</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
